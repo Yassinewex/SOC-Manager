@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Rapport NIST — Incident #{{ inc.id }}{% endblock %}
+{% block content %}
+<style>@media print { nav, .no-print, .alert { display: none !important; } body { background: #fff !important; } }</style>
+<div class="d-flex justify-content-between align-items-center no-print mb-3">
+  <a href="{{ url_for('incidents.detail', iid=inc.id) }}">&larr; Incident #{{ inc.id }}</a>
+  <div><a class="btn btn-sm btn-dark" href="{{ url_for('nist.rapport_pdf', iid=inc.id) }}">Télécharger le PDF</a>
+  <button class="btn btn-sm btn-outline-dark" onclick="window.print()">Imprimer</button></div>
+</div>
+<h2>Rapport de réponse à incident — #{{ inc.id }}</h2>
+<h4 class="text-muted">{{ inc.titre }}</h4>
+{% if not complet %}<div class="alert alert-warning">Dossier NIST incomplet : ce rapport est un état intermédiaire.</div>{% endif %}
+
+<table class="table table-sm w-auto mt-3">
+  <tr><th>Statut</th><td>{{ inc.statut }}</td></tr>
+  <tr><th>Priorité</th><td>{{ inc.priorite|capitalize }}</td></tr>
+  <tr><th>Phase NIST</th><td>{{ phases_nist[inc.phase_nist] if phases_nist is defined else inc.phase_nist }}</td></tr>
+  <tr><th>Créé le</th><td>{{ inc.cree_le.strftime('%d/%m/%Y %H:%M') }} par {{ inc.createur.nom_complet if inc.createur else '—' }}</td></tr>
+  <tr><th>Clôturé le</th><td>{{ inc.cloture_le.strftime('%d/%m/%Y %H:%M') if inc.cloture_le else '—' }}</td></tr>
+  <tr><th>Durée de traitement</th><td>{{ duree_heures }} h{{ ' (en cours)' if not inc.cloture_le }}</td></tr>
+  <tr><th>Analyste / Responsable</th><td>{{ inc.assignee.nom_complet if inc.assignee else '—' }} / {{ inc.responsable.nom_complet if inc.responsable else '—' }}</td></tr>
+</table>
+
+<h5 class="mt-4">Description</h5>
+<p>{{ inc.description or '—' }}</p>
+
+<h5 class="mt-4">Alertes associées ({{ inc.alertes|length }})</h5>
+<table class="table table-sm"><thead><tr><th>#</th><th>Date</th><th>Source</th><th>Description</th><th>IP</th><th>Gravité</th><th>MITRE</th></tr></thead><tbody>
+{% for a in inc.alertes %}<tr><td>{{ a.id }}</td><td>{{ a.horodatage.strftime('%d/%m %H:%M') }}</td><td>{{ a.source_detection }}</td>
+  <td>{{ a.description }}</td><td>{{ a.ip_concernee or '—' }}</td><td>{{ a.gravite }}</td><td>{{ a.technique_mitre or '—' }}</td></tr>
+{% else %}<tr><td colspan="7" class="text-muted">Aucune.</td></tr>{% endfor %}</tbody></table>
+
+<h5 class="mt-4">Réponse selon le cycle NIST</h5>
+{% for p in phases %}
+<h6 class="mt-3">{{ loop.index }}. {{ p.libelle }} <small class="text-muted">({{ p.validees }}/{{ p.total }} validées)</small></h6>
+<table class="table table-sm"><thead><tr><th>Action</th><th>Responsable</th><th>Statut</th><th>Preuve / résultat</th></tr></thead><tbody>
+{% for a in p.actions %}<tr><td>{{ a.description }}</td><td>{{ a.responsable.nom_complet if a.responsable else '—' }}</td>
+  <td>{{ statuts_action.get(a.statut, a.statut) }}</td><td>{{ a.preuve or '—' }}</td></tr>
+{% else %}<tr><td colspan="4" class="text-muted">Aucune action documentée.</td></tr>{% endfor %}</tbody></table>
+{% endfor %}
+
+<h5 class="mt-4">Validations</h5>
+<ul>{% for v in validations %}<li>{{ v.horodatage.strftime('%d/%m/%Y %H:%M') }} — {{ v.utilisateur.nom_complet if v.utilisateur else '—' }} : {{ v.details }}</li>
+{% else %}<li class="text-muted">Aucune validation enregistrée.</li>{% endfor %}</ul>
+
+<h5 class="mt-4">Preuves jointes</h5>
+<ul>{% for p in inc.pieces %}<li>{{ p.nom_fichier }} ({{ p.ajoute_le.strftime('%d/%m/%Y %H:%M') }})</li>
+{% else %}<li class="text-muted">Aucune.</li>{% endfor %}</ul>
+
+<h5 class="mt-4">Journal des actions</h5>
+<table class="table table-sm"><tbody>
+{% for h in historique %}<tr><td class="text-nowrap">{{ h.horodatage.strftime('%d/%m %H:%M') }}</td>
+  <td>{{ h.utilisateur.username if h.utilisateur else '—' }}</td><td>{{ h.action }}</td><td>{{ h.details or '' }}</td></tr>{% endfor %}
+</tbody></table>
+<p class="text-muted small">Rapport généré le {{ genere_le.strftime('%d/%m/%Y %H:%M') }} UTC — SOCManager.</p>
+{% endblock %}

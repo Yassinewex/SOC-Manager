@@ -1,0 +1,19 @@
+2026-11-17T15:04:50+00:00 srv-linux-01 sshd[2100]: Failed password for invalid user admin from 192.168.56.20 port 40000 ssh2
+2026-11-17T15:05:10+00:00 srv-linux-01 sshd[2101]: Failed password for root from 192.168.56.20 port 40001 ssh2
+2026-11-17T15:05:30+00:00 srv-linux-01 sshd[2102]: Failed password for root from 192.168.56.20 port 40002 ssh2
+2026-11-17T15:05:50+00:00 srv-linux-01 sshd[2103]: Failed password for invalid user admin from 192.168.56.20 port 40003 ssh2
+2026-11-17T15:06:10+00:00 srv-linux-01 sshd[2104]: Failed password for root from 192.168.56.20 port 40004 ssh2
+2026-11-17T15:06:30+00:00 srv-linux-01 sshd[2105]: Failed password for root from 192.168.56.20 port 40005 ssh2
+2026-11-17T15:06:50+00:00 srv-linux-01 sshd[2106]: Failed password for invalid user admin from 192.168.56.20 port 40006 ssh2
+2026-11-17T15:07:10+00:00 srv-linux-01 sshd[2107]: Failed password for root from 192.168.56.20 port 40007 ssh2
+2026-11-17T15:07:30+00:00 srv-linux-01 sshd[2108]: Failed password for root from 192.168.56.20 port 40008 ssh2
+2026-11-17T15:07:50+00:00 srv-linux-01 sshd[2109]: Failed password for invalid user admin from 192.168.56.20 port 40009 ssh2
+2026-11-17T15:08:10+00:00 srv-linux-01 sshd[2110]: Failed password for root from 192.168.56.20 port 40010 ssh2
+2026-11-17T15:08:30+00:00 srv-linux-01 sshd[2111]: Failed password for root from 192.168.56.20 port 40011 ssh2
+2026-11-17T15:08:50+00:00 srv-linux-01 sshd[2112]: Failed password for invalid user admin from 192.168.56.20 port 40012 ssh2
+2026-11-17T15:09:10+00:00 srv-linux-01 sshd[2113]: Failed password for root from 192.168.56.20 port 40013 ssh2
+2026-11-17T15:10:50+00:00 srv-linux-01 sshd[2200]: Invalid user test from 192.168.56.20 port 40100
+2026-11-17T15:11:50+00:00 srv-linux-01 sshd[2201]: Accepted password for root from 192.168.56.20 port 40101 ssh2
+2026-11-17T09:44:50+00:00 srv-linux-01 sshd[1800]: Accepted publickey for deploy from 192.168.56.5 port 51000 ssh2
+2026-11-17T10:44:50+00:00 srv-linux-01 sudo:   deploy : TTY=pts/0 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/apt update
+2026-11-17T10:44:50+00:00 srv-linux-01 sshd[1801]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)

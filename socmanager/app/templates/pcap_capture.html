@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Capture {{ cap.nom }} — SOCManager{% endblock %}
+{% block content %}
+<a href="{{ url_for('pcap.upload') }}">&larr; Analyse réseau</a>
+<h3 class="mt-2">{{ cap.nom }} <span class="badge text-bg-secondary">{{ cap.type }}</span></h3>
+<p class="text-muted">Analysée le {{ cap.analyse_le.strftime('%d/%m/%Y %H:%M') }}{% if cap.auteur %} par {{ cap.auteur.nom_complet }}{% endif %} · SHA-256 <code>{{ cap.sha256[:16] }}…</code></p>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card"><div class="card-body text-center"><div class="fs-4">{{ cap.nb_paquets or '—' }}</div>paquets</div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body text-center"><div class="fs-4">{{ cap.nb_flux }}</div>flux / alertes</div></div></div>
+  <div class="col-md-3"><div class="card border-danger"><div class="card-body text-center"><div class="fs-4 text-danger">{{ cap.nb_suspects }}</div>suspects</div></div></div>
+  <div class="col-md-3"><div class="card"><div class="card-body text-center">
+    {% for p, n in (resume.get('protocoles') or {}).items() %}<span class="badge text-bg-light border">{{ p }} {{ n }}</span> {% else %}—{% endfor %}<div class="small text-muted mt-1">protocoles</div></div></div></div>
+</div>
+{% if resume.get('debut') %}<p class="small text-muted">Période : {{ resume.debut }} → {{ resume.fin }} · {{ resume.get('nb_octets') }} octets{% if resume.get('remarque') %} · {{ resume.remarque }}{% endif %}</p>{% endif %}
+{% if resume.get('tshark') %}<details class="mb-3"><summary>Hiérarchie des protocoles (TShark)</summary><pre class="bg-white border p-2 small">{{ resume.tshark }}</pre></details>{% endif %}
+<table class="table table-sm table-hover bg-white shadow-sm align-middle">
+  <thead class="table-dark"><tr><th>IP source</th><th>IP destination</th><th>Proto / Port</th><th>Service</th><th>Paquets</th><th>Diagnostic</th><th>Action SOC</th></tr></thead>
+  <tbody>
+  {% for f in flux %}
+    <tr class="{{ 'table-danger' if f.suspect else '' }}">
+      <td class="fw-bold">{{ f.ip_src }}</td><td>{{ f.ip_dst }}</td><td>{{ f.protocole }} : {{ f.port_dst or '*' }}</td>
+      <td>{{ f.service or '—' }}</td><td>{{ f.nb_paquets }}</td>
+      <td>{% if f.suspect %}<span class="text-danger fw-bold">{{ f.motif }}</span>{% else %}<span class="text-muted">Normal</span>{% endif %}</td>
+      <td>{% if f.incident_id %}<a href="{{ url_for('incidents.detail', iid=f.incident_id) }}" class="btn btn-sm btn-outline-primary">Incident #{{ f.incident_id }}</a>
+        {% elif f.suspect and current_user.role != 'admin' %}<form method="POST" action="{{ url_for('pcap.creer_incident_depuis_flux', fid=f.id) }}"><button class="btn btn-sm btn-danger">Ouvrir incident</button></form>{% else %}—{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted">Aucun flux.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Connexions inhabituelles — SOCManager{% endblock %}
+{% block content %}
+<a href="{{ url_for('logs.liste') }}">&larr; Journaux</a>
+<h3 class="mt-2">Connexions inhabituelles <span class="text-muted fs-6">(30 derniers jours)</span></h3>
+<p class="text-muted small">Heuristiques : réussite après ≥ 3 échecs depuis la même IP en 1 h · connexion entre 22 h et 6 h (UTC) · nouvelle IP pour un utilisateur connu.</p>
+<table class="table table-sm bg-white align-middle">
+  <thead><tr><th>Date</th><th>Utilisateur</th><th>IP source</th><th>Machine</th><th>Motifs</th></tr></thead>
+  <tbody>
+  {% for e, motifs in resultats %}
+  <tr><td class="text-nowrap">{{ e.horodatage.strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ e.utilisateur or '' }}</td>
+    <td><a href="{{ url_for('logs.liste', ip=e.ip_source) }}">{{ e.ip_source or '' }}</a></td>
+    <td>{{ e.equipement.nom if e.equipement else '—' }}</td>
+    <td>{% for m in motifs %}<span class="badge text-bg-warning me-1">{{ m }}</span>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune connexion inhabituelle détectée.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

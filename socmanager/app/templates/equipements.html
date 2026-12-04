@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import etat as badge_etat %}
+{% block title %}Équipements — SOCManager{% endblock %}
+{% block content %}
+<h3>Équipements supervisés</h3>
+<div class="my-3">
+  <a class="btn btn-sm {{ 'btn-dark' if not etat else 'btn-outline-dark' }}" href="{{ url_for('equipements.liste') }}">Tous</a>
+  {% for k, v in etats.items() %}
+  <a class="btn btn-sm {{ 'btn-dark' if etat == k else 'btn-outline-dark' }}" href="{{ url_for('equipements.liste', etat=k) }}">{{ v }}</a>
+  {% endfor %}
+</div>
+<table class="table table-sm table-hover bg-white align-middle">
+  <thead><tr><th>Nom</th><th>Adresse IP</th><th>Système</th><th>Agent Wazuh</th><th>État</th>
+    <th>Dernière communication</th><th>Événements</th><th>Alertes</th>{% if current_user.role == 'admin' %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for e in equipements %}
+  <tr><td><a href="{{ url_for('equipements.detail', eid=e.id) }}">{{ e.nom }}</a></td>
+    <td>{{ e.adresse_ip }}</td><td>{{ e.systeme or '—' }}</td><td>{{ e.agent_wazuh_id or '—' }}</td>
+    <td>{{ badge_etat(e.etat) }}</td>
+    <td>{{ e.derniere_communication.strftime('%d/%m/%Y %H:%M') if e.derniere_communication else '—' }}</td>
+    <td>{{ nb_evt.get(e.id, 0) }}</td><td>{{ nb_alt.get(e.id, 0) }}</td>
+    {% if current_user.role == 'admin' %}
+    <td><form method="post" action="{{ url_for('equipements.supprimer', eid=e.id) }}"
+          onsubmit="return confirm('Supprimer {{ e.nom }} ? Les événements et alertes sont conservés.')">
+      <button class="btn btn-sm btn-outline-danger">Supprimer</button></form></td>
+    {% endif %}
+  </tr>
+  {% else %}<tr><td colspan="9" class="text-center text-muted">Aucun équipement.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+{% if current_user.role == 'admin' %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-body"><h6>Ajouter un équipement</h6>
+    <form method="post" action="{{ url_for('equipements.creer') }}" class="row g-2">
+      <div class="col-md-4"><input name="nom" class="form-control" placeholder="Nom de la machine" required></div>
+      <div class="col-md-4"><input name="adresse_ip" class="form-control" placeholder="Adresse IP" required></div>
+      <div class="col-md-4"><input name="systeme" class="form-control" placeholder="Système (ex. Ubuntu 22.04)"></div>
+      <div class="col-md-4"><select name="etat" class="form-select">
+        {% for k, v in etats.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-md-4"><input name="agent_wazuh_id" class="form-control" placeholder="ID agent Wazuh (optionnel)"></div>
+      <div class="col-md-4"><button class="btn btn-dark">Ajouter</button></div>
+    </form></div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-body"><h6>Importer les agents Wazuh</h6>
+    <p class="small text-muted mb-2">Export JSON de <code>GET /agents</code> (API Wazuh) ou simple liste JSON.</p>
+    <form method="post" action="{{ url_for('equipements.importer_agents') }}" enctype="multipart/form-data" class="d-flex gap-2">
+      <input type="file" name="fichier" accept=".json" class="form-control" required>
+      <button class="btn btn-outline-dark">Importer</button>
+    </form></div></div></div>
+</div>
+{% endif %}
+{% endblock %}

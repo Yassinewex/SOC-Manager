@@ -1,0 +1,50 @@
+{
+  "data": {
+    "affected_items": [
+      {
+        "id": "001",
+        "name": "srv-linux-01",
+        "ip": "192.168.56.10",
+        "os": {
+          "name": "Ubuntu",
+          "version": "22.04"
+        },
+        "status": "active",
+        "lastKeepAlive": "2026-11-17T15:43:50+00:00"
+      },
+      {
+        "id": "005",
+        "name": "srv-db-05",
+        "ip": "192.168.56.15",
+        "os": {
+          "name": "Debian",
+          "version": "12"
+        },
+        "status": "active",
+        "lastKeepAlive": "2026-11-17T15:42:50+00:00"
+      },
+      {
+        "id": "006",
+        "name": "pc-dir-06",
+        "ip": "192.168.56.40",
+        "os": {
+          "name": "Windows 11",
+          "version": "Pro"
+        },
+        "status": "disconnected",
+        "lastKeepAlive": "2026-11-15T15:44:50+00:00"
+      },
+      {
+        "id": "007",
+        "name": "srv-backup-07",
+        "ip": "192.168.56.50",
+        "os": {
+          "name": "Ubuntu",
+          "version": "20.04"
+        },
+        "status": "never_connected",
+        "lastKeepAlive": null
+      }
+    ]
+  }
+}

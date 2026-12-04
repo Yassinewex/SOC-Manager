@@ -1,0 +1,33 @@
+{
+  "response": {
+    "Attribute": [
+      {"id": "1", "event_id": "101", "type": "ip-dst", "category": "Network activity", "to_ids": true,
+       "value": "203.0.113.45", "comment": "Serveur C2 de test (plage TEST-NET-3, documentation)",
+       "Event": {"id": "101", "info": "TEST - Campagne C2 fictive de laboratoire"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"Application Layer Protocol - T1071\""},
+               {"name": "tlp:green"}]},
+      {"id": "2", "event_id": "101", "type": "domain", "category": "Network activity", "to_ids": true,
+       "value": "malicious.example.test", "comment": "Domaine de test (.test réservé, RFC 2606)",
+       "Event": {"id": "101", "info": "TEST - Campagne C2 fictive de laboratoire"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"Application Layer Protocol: DNS - T1071.004\""}]},
+      {"id": "3", "event_id": "102", "type": "ip-src", "category": "Network activity", "to_ids": true,
+       "value": "192.168.56.20", "comment": "Machine d'attaque du laboratoire (brute force SSH)",
+       "Event": {"id": "102", "info": "TEST - Brute force SSH de laboratoire"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"Brute Force - T1110\""},
+               {"name": "misp-galaxy:mitre-attack-pattern=\"Remote Services: SSH - T1021.004\""}]},
+      {"id": "4", "event_id": "103", "type": "sha256", "category": "Payload delivery", "to_ids": true,
+       "value": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+       "comment": "Fichier de test antivirus EICAR (inoffensif, documenté)",
+       "Event": {"id": "103", "info": "TEST - Fichier EICAR"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"User Execution - T1204\""}]},
+      {"id": "5", "event_id": "104", "type": "ip-src", "category": "Network activity", "to_ids": true,
+       "value": "198.51.100.77", "comment": "Source d'injection SQL de test (TEST-NET-2)",
+       "Event": {"id": "104", "info": "TEST - Attaque web de laboratoire"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"Exploit Public-Facing Application - T1190\""}]},
+      {"id": "6", "event_id": "105", "type": "ip-src", "category": "Network activity", "to_ids": false,
+       "value": "198.51.100.50", "comment": "Scanner de ports de test",
+       "Event": {"id": "105", "info": "TEST - Balayage réseau de laboratoire"},
+       "Tag": [{"name": "misp-galaxy:mitre-attack-pattern=\"Network Service Discovery - T1046\""}]}
+    ]
+  }
+}

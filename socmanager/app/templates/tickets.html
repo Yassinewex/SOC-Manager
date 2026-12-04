@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite %}
+{% block title %}Tickets — SOCManager{% endblock %}
+{% block content %}
+<h3>Tickets</h3>
+<div class="my-3"><a class="btn btn-sm {{ 'btn-dark' if not mes else 'btn-outline-dark' }}" href="{{ url_for('tickets.liste') }}">Tous</a>
+  <a class="btn btn-sm {{ 'btn-dark' if mes else 'btn-outline-dark' }}" href="{{ url_for('tickets.liste', mes=1) }}">Mes tickets</a></div>
+<table class="table table-sm bg-white align-middle">
+  <thead><tr><th>#</th><th>Titre</th><th>Incident</th><th>Priorité</th><th>Assigné à</th><th>Statut</th></tr></thead>
+  <tbody>
+  {% for t in tickets %}
+  <tr><td>{{ t.id }}</td><td>{{ t.titre }}</td>
+    <td>{% if t.incident_id %}<a href="{{ url_for('incidents.detail', iid=t.incident_id) }}">#{{ t.incident_id }}</a>{% endif %}</td>
+    <td>{{ gravite(t.priorite) }}</td><td>{{ t.assignee.nom_complet if t.assignee else '—' }}</td>
+    <td>{% if current_user.role != 'admin' %}
+      <form method="post" action="{{ url_for('tickets.changer_statut', tid=t.id) }}" class="d-flex gap-1">
+        <select name="statut" class="form-select form-select-sm">
+          {% for k, v in statuts.items() %}<option value="{{ k }}" {{ 'selected' if t.statut == k }}>{{ v }}</option>{% endfor %}</select>
+        <button class="btn btn-sm btn-outline-dark">OK</button></form>
+      {% else %}{{ statuts[t.statut] }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun ticket.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if current_user.role != 'admin' %}
+<div class="card"><div class="card-body"><h6>Nouveau ticket</h6>
+  <form method="post" action="{{ url_for('tickets.creer') }}" class="row g-2">
+    <div class="col-md-4"><input name="titre" class="form-control" placeholder="Titre" required></div>
+    <div class="col-md-4"><input name="description" class="form-control" placeholder="Description"></div>
+    <div class="col-md-2"><select name="priorite" class="form-select">{% for g in gravites %}<option value="{{ g }}" {{ 'selected' if g == 'moyenne' }}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select name="incident_id" class="form-select"><option value="">Incident…</option>
+      {% for i in incidents %}<option value="{{ i.id }}">#{{ i.id }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select name="assignee_id" class="form-select"><option value="">Assigner à…</option>
+      {% for u in users %}<option value="{{ u.id }}">{{ u.nom_complet }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-dark">Créer</button></div>
+  </form></div></div>
+{% endif %}
+{% endblock %}

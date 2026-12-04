@@ -1,0 +1,24 @@
+{% macro gravite(g) -%}
+{%- set c = {'faible':'secondary','moyenne':'info','elevee':'warning','critique':'danger'} -%}
+{%- set l = {'faible':'Faible','moyenne':'Moyenne','elevee':'Élevée','critique':'Critique'} -%}
+<span class="badge text-bg-{{ c.get(g,'secondary') }}">{{ l.get(g, g) }}</span>
+{%- endmacro %}
+{% macro statut_alerte(s) -%}
+{%- set l = {'nouvelle':'Nouvelle','en_analyse':"En cours d'analyse",'traitee':'Traitée','faux_positif':'Faux positif'} -%}
+<span class="badge text-bg-light border">{{ l.get(s, s) }}</span>
+{%- endmacro %}
+{% macro etat(e) -%}
+{%- set c = {'actif':'success','inactif':'danger','non_supervise':'secondary'} -%}
+{%- set l = {'actif':'Actif','inactif':'Inactif','non_supervise':'Non supervisé'} -%}
+<span class="badge text-bg-{{ c.get(e,'secondary') }}">{{ l.get(e, e) }}</span>
+{%- endmacro %}
+{% macro pagination(p, endpoint, args) -%}
+{% if p.pages > 1 %}
+<nav><ul class="pagination pagination-sm">
+  {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if n %}<li class="page-item {{ 'active' if n == p.page }}"><a class="page-link" href="{{ url_for(endpoint, page=n, **args) }}">{{ n }}</a></li>
+    {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+  {% endfor %}
+</ul></nav>
+{% endif %}
+{%- endmacro %}

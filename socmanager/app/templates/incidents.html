@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite %}
+{% block title %}Incidents — SOCManager{% endblock %}
+{% block content %}
+<h3>Incidents</h3>
+<form class="row g-2 my-3" method="get">
+  <div class="col-md-3"><select name="statut" class="form-select"><option value="">Tous statuts</option>
+    {% for s in statuts %}<option value="{{ s }}" {{ 'selected' if f.statut == s }}>{{ libelles[s] }}</option>{% endfor %}</select></div>
+  <div class="col-md-3 form-check pt-2 ms-2"><input type="checkbox" class="form-check-input" name="mes" value="1" id="mes" {{ 'checked' if f.mes }}>
+    <label for="mes" class="form-check-label">Mes incidents</label></div>
+  <div class="col-md-2"><button class="btn btn-dark">Filtrer</button></div>
+</form>
+<table class="table table-sm table-hover bg-white align-middle">
+  <thead><tr><th>#</th><th>Titre</th><th>Statut</th><th>Priorité</th><th>Assigné à</th><th>Alertes</th><th>Créé le</th></tr></thead>
+  <tbody>
+  {% for i in incidents %}
+  <tr><td><a href="{{ url_for('incidents.detail', iid=i.id) }}">{{ i.id }}</a></td><td>{{ i.titre[:70] }}</td>
+    <td><span class="badge text-bg-dark">{{ libelles[i.statut] }}</span></td><td>{{ gravite(i.priorite) }}</td>
+    <td>{{ i.assignee.nom_complet if i.assignee else '—' }}</td><td>{{ i.alertes|length }}</td>
+    <td>{{ i.cree_le.strftime('%d/%m/%Y %H:%M') }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted">Aucun incident.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

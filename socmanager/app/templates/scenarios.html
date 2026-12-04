@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Scénarios — SOCManager{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h3 class="mb-0">Scénarios de démonstration</h3>
+  <span class="text-muted">Chaque scénario se joue seul : « Réinitialiser » supprime ses données pour recommencer de zéro.</span></div>
+  {% if current_user.role in ['admin', 'responsable_soc'] %}
+  <div class="d-flex gap-2">
+    <form method="post" action="{{ url_for('scenarios.charger') }}"><button class="btn btn-outline-dark btn-sm">Charger les données de démo</button></form>
+    <form method="post" action="{{ url_for('scenarios.reinitialiser', cle='tout') }}" onsubmit="return confirm('Supprimer TOUTES les données de scénarios (événements, alertes, flux, IOC, incidents) ? Les comptes et équipements sont conservés.')">
+      <button class="btn btn-danger btn-sm">Tout réinitialiser</button></form>
+  </div>{% endif %}
+</div>
+<div class="row g-3">
+{% for s in scenarios %}
+  <div class="col-md-6"><div class="card h-100 shadow-sm"><div class="card-body">
+    <h5>Scénario {{ s.numero }} — {{ s.titre }}</h5>
+    <div class="small text-muted mb-2">Notions : {{ s.notions }}</div>
+    <ol class="small">{% for e in s.etapes %}<li>{{ e }}</li>{% endfor %}</ol>
+    <div class="mb-2">{% for lib, n in compteurs[s.cle] %}<span class="badge text-bg-light border">{{ n }} {{ lib }}</span> {% endfor %}</div>
+    {% if current_user.role in ['admin', 'responsable_soc'] %}
+    <form method="post" action="{{ url_for('scenarios.reinitialiser', cle=s.cle) }}" onsubmit="return confirm('Réinitialiser le scénario {{ s.numero }} ? Ses données seront supprimées.')">
+      <button class="btn btn-sm btn-outline-danger">Réinitialiser ce scénario</button></form>{% endif %}
+  </div></div></div>
+{% endfor %}
+</div>
+{% endblock %}

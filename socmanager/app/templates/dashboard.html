@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite, statut_alerte, etat %}
+{% block title %}Tableau de bord — SOCManager{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Tableau de bord</h3>
+  <span class="text-muted small">Bienvenue, {{ current_user.nom_complet }} ({{ current_user.role_libelle }})</span>
+</div>
+
+{% if s.mes %}
+<div class="alert alert-secondary py-2">
+  Mon travail : <a href="{{ url_for('alertes.liste') }}"><strong>{{ s.mes.alertes }}</strong> alerte(s) à traiter</a> ·
+  <a href="{{ url_for('incidents.liste') }}"><strong>{{ s.mes.incidents }}</strong> incident(s) ouvert(s)</a> ·
+  <a href="{{ url_for('tickets.liste', mes=1) }}"><strong>{{ s.mes.tickets }}</strong> ticket(s) en cours</a>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  {% for label, val, cls, href in [
+     ('Événements collectés', s.nb_evenements, 'dark', url_for('logs.liste')),
+     ('Alertes de sécurité', s.nb_alertes, 'primary', url_for('alertes.liste')),
+     ('Alertes critiques', s.nb_critiques, 'danger', url_for('alertes.liste', gravite='critique')),
+     ('Incidents ouverts', s.incidents_ouverts, 'warning', url_for('incidents.liste')),
+     ('Machines supervisées', s.nb_supervisees, 'info', url_for('equipements.liste')),
+     ('Incidents résolus', s.incidents_resolus, 'success', url_for('incidents.liste')) ] %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <a href="{{ href }}" class="text-decoration-none">
+      <div class="card border-0 border-start border-4 border-{{ cls }} shadow-sm h-100">
+        <div class="card-body py-3">
+          <div class="text-muted small">{{ label }}</div>
+          <div class="fs-3 fw-semibold text-body">{{ '{:,}'.format(val).replace(',', ' ') }}</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+<p class="small text-muted">
+  {{ s.nb_nouvelles }} alerte(s) nouvelle(s) · {{ s.critiques_a_traiter }} critique(s) à traiter ·
+  {{ s.incidents_clotures }} incident(s) clôturé(s).
+</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Évolution des alertes</h6>
+        <div class="btn-group btn-group-sm" role="group">
+          <input type="radio" class="btn-check" name="periode" id="p-jour" checked>
+          <label class="btn btn-outline-dark" for="p-jour">Par jour</label>
+          <input type="radio" class="btn-check" name="periode" id="p-sem">
+          <label class="btn btn-outline-dark" for="p-sem">Par semaine</label>
+        </div>
+      </div>
+      <div style="height:260px"><canvas id="c-evolution"></canvas></div>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6>Répartition par gravité</h6>
+      <div style="height:260px"><canvas id="c-gravite"></canvas></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6>Machines présentant des activités suspectes <span class="text-muted small">(alertes non traitées, 7 j)</span></h6>
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Machine</th><th>IP</th><th>Alertes</th><th>Gravité max</th><th>Dernière</th></tr></thead>
+        <tbody>
+        {% for m in s.suspectes %}
+          <tr><td><a href="{{ url_for('equipements.detail', eid=m.equipement.id) }}">{{ m.equipement.nom }}</a></td>
+            <td>{{ m.equipement.adresse_ip }}</td><td>{{ m.nb }}</td><td>{{ gravite(m.gravite) }}</td>
+            <td>{{ m.derniere.strftime('%d/%m %H:%M') }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-center text-muted">Aucune activité suspecte.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6>Dernières activités détectées</h6>
+      <table class="table table-sm align-middle mb-0">
+        <tbody>
+        {% for a in s.dernieres %}
+          <tr><td class="text-nowrap">{{ a.horodatage.strftime('%d/%m %H:%M') }}</td>
+            <td><a href="{{ url_for('alertes.detail', aid=a.id) }}">{{ a.description[:60] }}</a></td>
+            <td>{{ gravite(a.gravite) }}</td><td>{{ statut_alerte(a.statut) }}</td></tr>
+        {% else %}<tr><td class="text-center text-muted">Aucune alerte.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+
+<div class="card shadow-sm"><div class="card-body">
+  <h6>État des agents de supervision
+    <span class="ms-2">{{ etat('actif') }} {{ s.etats.actif }}
+      {{ etat('inactif') }} {{ s.etats.inactif }} {{ etat('non_supervise') }} {{ s.etats.non_supervise }}</span></h6>
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Machine</th><th>IP</th><th>Système</th><th>Agent</th><th>État</th><th>Dernière communication</th></tr></thead>
+    <tbody>
+    {% for e in s.equipements %}
+      <tr><td><a href="{{ url_for('equipements.detail', eid=e.id) }}">{{ e.nom }}</a></td><td>{{ e.adresse_ip }}</td>
+        <td>{{ e.systeme or '—' }}</td><td>{{ e.agent_wazuh_id or '—' }}</td><td>{{ etat(e.etat) }}</td>
+        <td>{{ e.derniere_communication.strftime('%d/%m/%Y %H:%M') if e.derniere_communication else '—' }}</td></tr>
+    {% else %}<tr><td colspan="6" class="text-center text-muted">Aucun équipement.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const D = {{ {'jours': s.jours, 'semaines': s.semaines, 'gravites': s.gravites} | tojson }};
+const evo = new Chart(document.getElementById('c-evolution'), {
+  type: 'bar',
+  data: { labels: D.jours.labels, datasets: [
+    { label: 'Alertes', data: D.jours.total, backgroundColor: '#0d6efd99' },
+    { label: 'Critiques / élevées', data: D.jours.graves, backgroundColor: '#dc3545' }] },
+  options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+document.getElementById('p-jour').onchange = () => {
+  evo.data.labels = D.jours.labels;
+  evo.data.datasets = [
+    { label: 'Alertes', data: D.jours.total, backgroundColor: '#0d6efd99' },
+    { label: 'Critiques / élevées', data: D.jours.graves, backgroundColor: '#dc3545' }];
+  evo.update();
+};
+document.getElementById('p-sem').onchange = () => {
+  evo.data.labels = D.semaines.labels;
+  evo.data.datasets = [{ label: 'Alertes', data: D.semaines.total, backgroundColor: '#0d6efd99' }];
+  evo.update();
+};
+new Chart(document.getElementById('c-gravite'), {
+  type: 'doughnut',
+  data: { labels: ['Faible', 'Moyenne', 'Élevée', 'Critique'],
+          datasets: [{ data: D.gravites, backgroundColor: ['#6c757d', '#0dcaf0', '#ffc107', '#dc3545'] }] },
+  options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}

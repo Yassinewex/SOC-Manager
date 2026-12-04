@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Threat Intelligence — SOCManager{% endblock %}
+{% block content %}
+<h3 class="mb-4">Threat Intelligence & Corrélation IOC (Module 6)</h3>
+
+{% if current_user.role != 'admin' %}
+<div class="card mb-4 shadow-sm">
+  <div class="card-body">
+    <h6>Ajouter et enrichir un IOC</h6>
+    <form method="POST" class="row g-2">
+      <div class="col-md-2">
+        <select name="type" class="form-select" required>
+          <option value="ip">Adresse IP</option>
+          <option value="domain">Nom de domaine</option>
+          <option value="hash">Hash (MD5/SHA256)</option>
+          <option value="url">URL</option>
+        </select>
+      </div>
+      <div class="col-md-3"><input name="valeur" class="form-control" placeholder="Valeur (ex. 203.0.113.45)" required></div>
+      <div class="col-md-3"><input name="menace" class="form-control" placeholder="Menace / Campagne"></div>
+      <div class="col-md-2"><input name="technique_mitre" class="form-control" placeholder="MITRE (ex. T1071)" list="mitre-liste" pattern="[Tt][0-9]{4}(\.[0-9]{3})?"><datalist id="mitre-liste">{% for t in mitre_techniques() %}<option value="{{ t.id }}">{{ t.nom }} ({{ t.tactique }})</option>{% endfor %}</datalist></div>
+      <div class="col-md-2"><input type="number" name="confiance" value="85" min="0" max="100" class="form-control" title="Confiance %"></div>
+      <div class="col-md-3"><input name="tactique_mitre" class="form-control" placeholder="Tactique (ex. Command & Control)"></div>
+      <div class="col-md-3">
+        <select name="source" class="form-select">
+          <option value="manuel">Source : Manuel</option>
+          <option value="misp">MISP</option>
+          <option value="otx">AlienVault OTX</option>
+        </select>
+      </div>
+      <div class="col-md-4"><input name="description" class="form-control" placeholder="Contexte / Notes analyste"></div>
+      <div class="col-md-2"><button class="btn btn-dark w-100">Ajouter IOC</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if current_user.role != 'admin' %}
+<div class="card mb-4 shadow-sm border-primary"><div class="card-body">
+  <h6>Rechercher un IOC dans MISP
+    <span class="badge text-bg-{{ 'success' if misp_mode == 'reel' else 'secondary' }}">{{ 'MISP connecté' if misp_mode == 'reel' else 'mode démonstration (hors-ligne)' }}</span></h6>
+  <form method="post" action="{{ url_for('threat_intel.misp_recherche') }}" class="d-flex gap-2">
+    <input name="valeur" class="form-control" placeholder="IP, domaine, hash ou URL (ex. 203.0.113.45)" value="{{ misp.valeur if misp else '' }}" required>
+    <button class="btn btn-primary text-nowrap">Rechercher</button>
+  </form>
+  {% if misp %}
+    {% if misp.resultats %}
+    <table class="table table-sm mt-3 mb-0 align-middle"><thead><tr><th>Type</th><th>Valeur</th><th>Événement MISP</th><th>ATT&amp;CK</th><th>Confiance</th><th></th></tr></thead><tbody>
+    {% for r in misp.resultats %}<tr>
+      <td>{{ r.type|upper }}</td><td class="fw-bold text-break">{{ r.valeur }}</td>
+      <td>#{{ r.evenement_id }} — {{ r.evenement_info }}<div class="small text-muted">{{ r.commentaire }}</div></td>
+      <td>{% for t in r.techniques %}<code>{{ t }}</code> <span class="small text-muted">{{ t|mitre_nom }}</span><br>{% else %}—{% endfor %}</td>
+      <td>{{ r.confiance }}%</td>
+      <td>{% if r.deja %}<span class="badge text-bg-light border">déjà importé</span>{% else %}
+        <form method="post" action="{{ url_for('threat_intel.misp_importer') }}">
+          <input type="hidden" name="type" value="{{ r.type }}"><input type="hidden" name="valeur" value="{{ r.valeur }}">
+          <input type="hidden" name="evenement_id" value="{{ r.evenement_id }}"><input type="hidden" name="evenement_info" value="{{ r.evenement_info }}">
+          <input type="hidden" name="commentaire" value="{{ r.commentaire }}"><input type="hidden" name="confiance" value="{{ r.confiance }}">
+          <input type="hidden" name="technique" value="{{ r.techniques[0] if r.techniques else '' }}">
+          <button class="btn btn-sm btn-dark">Importer + corréler</button></form>{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="text-muted mt-3 mb-0">Aucune correspondance MISP pour « {{ misp.valeur }} ».</p>{% endif %}
+  {% endif %}
+</div></div>
+{% endif %}
+
+<table class="table table-sm bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr>
+      <th>Type</th><th>Valeur</th><th>Menace</th><th>MITRE</th><th>Confiance</th>
+      <th>Alertes SIEM</th><th>Corrélation</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for ioc in iocs %}
+    <tr>
+      <td><span class="badge text-bg-primary">{{ ioc.type|upper }}</span></td>
+      <td class="fw-bold">{{ ioc.valeur }}</td>
+      <td>{{ ioc.menace or ioc.description or '—' }}</td>
+      <td><code>{{ ioc.technique_mitre or '—' }}</code> <span class="small text-muted">{{ ioc.technique_mitre|mitre_nom }}</span></td>
+      <td><span class="badge text-bg-{{ 'danger' if ioc.confiance >= 80 else 'warning' }}">{{ ioc.confiance }}%</span></td>
+      <td><span class="badge text-bg-secondary">{{ correspondances.get(ioc.id, 0) }} match(s)</span></td>
+      <td>
+        {% if current_user.role != 'admin' %}
+        <form method="POST" action="{{ url_for('threat_intel.correler', iid=ioc.id) }}">
+          <button class="btn btn-sm btn-outline-dark">Corréler alertes</button>
+        </form>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="text-center text-muted">Aucun IOC enregistré.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

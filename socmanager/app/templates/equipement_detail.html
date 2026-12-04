@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite, statut_alerte, etat as badge_etat %}
+{% block title %}{{ eq.nom }} — SOCManager{% endblock %}
+{% block content %}
+<a href="{{ url_for('equipements.liste') }}">&larr; Équipements</a>
+<h3 class="mt-2">{{ eq.nom }} {{ badge_etat(eq.etat) }}</h3>
+<div class="row g-3 mt-1">
+  <div class="col-md-4">
+    <div class="card"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-6">Adresse IP</dt><dd class="col-6">{{ eq.adresse_ip }}</dd>
+        <dt class="col-6">Système</dt><dd class="col-6">{{ eq.systeme or '—' }}</dd>
+        <dt class="col-6">Agent Wazuh</dt><dd class="col-6">{{ eq.agent_wazuh_id or '—' }}</dd>
+        <dt class="col-6">Dernière communication</dt>
+        <dd class="col-6">{{ eq.derniere_communication.strftime('%d/%m/%Y %H:%M') if eq.derniere_communication else '—' }}</dd>
+        <dt class="col-6">Dernier événement</dt>
+        <dd class="col-6">{{ dernier_evt.strftime('%d/%m/%Y %H:%M') if dernier_evt else '—' }}</dd>
+      </dl>
+      {% if current_user.role == 'admin' %}
+      <hr>
+      <form method="post" action="{{ url_for('equipements.changer_etat', eid=eq.id) }}" class="d-flex gap-2">
+        <select name="etat" class="form-select form-select-sm">
+          {% for k, v in etats.items() %}<option value="{{ k }}" {{ 'selected' if eq.etat == k }}>{{ v }}</option>{% endfor %}</select>
+        <button class="btn btn-sm btn-outline-dark">Changer l'état</button>
+      </form>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-md-8">
+    <div class="card mb-3"><div class="card-body">
+      <h6>Alertes associées</h6>
+      <table class="table table-sm mb-0 align-middle"><tbody>
+      {% for a in alertes %}
+        <tr><td class="text-nowrap">{{ a.horodatage.strftime('%d/%m %H:%M') }}</td>
+          <td><a href="{{ url_for('alertes.detail', aid=a.id) }}">{{ a.description[:70] }}</a></td>
+          <td>{{ gravite(a.gravite) }}</td><td>{{ statut_alerte(a.statut) }}</td></tr>
+      {% else %}<tr><td class="text-muted text-center">Aucune alerte.</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h6>Derniers événements <span class="text-muted small">(50 max)</span></h6>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Date</th><th>Source</th><th>Type</th><th>Utilisateur</th><th>IP</th></tr></thead>
+        <tbody>
+        {% for e in evenements %}
+          <tr><td class="text-nowrap">{{ e.horodatage.strftime('%d/%m %H:%M:%S') }}</td><td>{{ e.source }}</td>
+            <td>{{ e.type_evenement }}</td><td>{{ e.utilisateur or '' }}</td><td>{{ e.ip_source or '' }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-center text-muted">Aucun événement.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

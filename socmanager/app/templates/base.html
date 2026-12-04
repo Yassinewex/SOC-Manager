@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SOCManager{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+{% if current_user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{{ url_for('main.tableau_de_bord') }}">SOCManager</a>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('pcap.upload') }}">Analyse PCAP</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('threat_intel.liste') }}">Threat Intel (IOC)</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('main.tableau_de_bord') }}">Tableau de bord</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('equipements.liste') }}">Équipements</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('logs.liste') }}">Journaux</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('alertes.liste') }}">Alertes</a></li>
+      {% if current_user.role != 'admin' %}<li class="nav-item"><a class="nav-link" href="{{ url_for('triage.file') }}">Triage</a></li>{% endif %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('incidents.liste') }}">Incidents</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('tickets.liste') }}">Tickets</a></li>
+      {% if current_user.role in ['admin','responsable_soc'] %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('rapports.tableau') }}">Rapports</a></li>
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('main.historique') }}">Historique</a></li>
+      {% endif %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('scenarios.liste') }}">Scénarios</a></li>
+      {% if current_user.role == 'admin' %}
+      <li class="nav-item"><a class="nav-link" href="{{ url_for('main.utilisateurs') }}">Utilisateurs</a></li>
+      {% endif %}
+    </ul>
+    <span class="navbar-text me-3">{{ current_user.nom_complet }} — {{ current_user.role_libelle }}</span>
+    <a class="btn btn-outline-secondary btn-sm me-2" href="{{ url_for('auth.mot_de_passe') }}">Mot de passe</a>
+    <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.logout') }}">Déconnexion</a>
+  </div>
+</nav>
+{% endif %}
+<main class="container py-4">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<script>
+// Jeton CSRF ajouté automatiquement à tous les formulaires POST
+document.addEventListener("DOMContentLoaded", function () {
+  var t = document.querySelector('meta[name="csrf-token"]').content;
+  document.querySelectorAll('form').forEach(function (f) {
+    if ((f.method || "").toLowerCase() !== "post" || f.querySelector('input[name="csrf_token"]')) return;
+    var i = document.createElement("input"); i.type = "hidden"; i.name = "csrf_token"; i.value = t; f.appendChild(i);
+  });
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

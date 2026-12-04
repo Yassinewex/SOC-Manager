@@ -1,0 +1,81 @@
+{# Module 9 — plan de réponse NIST. Variables : inc, nist (phases), phases_nist, statuts_action, users #}
+{% set verrou = inc.statut == 'cloture' or current_user.role == 'admin' %}
+{% set est_resp = current_user.role == 'responsable_soc' %}
+<section id="nist" class="card mt-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">Plan de réponse NIST</h5>
+    <a class="btn btn-sm btn-outline-dark" href="{{ url_for('nist.rapport', iid=inc.id) }}">Rapport final</a>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% for p in nist %}
+    <span class="badge {{ 'text-bg-dark' if p.etat == 'courante' else ('text-bg-success' if p.etat == 'passee' else 'text-bg-secondary') }}">
+      {{ loop.index }}. {{ p.libelle }} ({{ p.validees }}/{{ p.total }})</span>
+    {% endfor %}
+  </div>
+
+  {% if not verrou %}
+  <form method="post" action="{{ url_for('nist.changer_phase', iid=inc.id) }}" class="row g-2 mb-4">
+    <div class="col-md-5"><select name="phase" class="form-select form-select-sm">
+      {% for p in nist %}<option value="{{ p.cle }}" {{ 'selected' if p.etat == 'courante' }}>{{ p.libelle }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-3"><button class="btn btn-sm btn-dark w-100">Changer de phase</button></div>
+    <div class="col-md-4 small text-muted align-self-center">Avancer exige des actions documentées et validées.</div>
+  </form>
+  {% endif %}
+
+  {% for p in nist %}
+  <div class="border rounded p-3 mb-3 {{ 'border-dark border-2' if p.etat == 'courante' }}">
+    <div class="d-flex justify-content-between">
+      <h6 class="mb-2">{{ loop.index }}. {{ p.libelle }}
+        {% if p.etat == 'courante' %}<span class="badge text-bg-dark">phase courante</span>{% endif %}</h6>
+      {% if p.bloquants %}<small class="text-warning-emphasis">À compléter : {{ p.bloquants|join(', ') }}</small>
+      {% else %}<small class="text-success">Phase complète</small>{% endif %}
+    </div>
+    {% for a in p.actions %}
+    <div class="border-top pt-2 mt-2">
+      <div class="d-flex justify-content-between">
+        <div>{{ a.description }}</div>
+        <div class="text-nowrap ms-2">
+          <span class="badge {{ 'text-bg-success' if a.statut == 'validee' else ('text-bg-info' if a.statut == 'realisee' else ('text-bg-warning' if a.statut == 'en_cours' else 'text-bg-secondary')) }}">{{ statuts_action.get(a.statut, a.statut) }}</span>
+          <small class="text-muted">{{ a.responsable.nom_complet if a.responsable else '—' }}</small>
+        </div>
+      </div>
+      {% if a.preuve %}<div class="small text-muted mt-1"><strong>Preuve :</strong> {{ a.preuve }}</div>{% endif %}
+      {% if not verrou and (a.statut != 'validee' or est_resp) %}
+      <form method="post" action="{{ url_for('nist.modifier_action', iid=inc.id, aid=a.id) }}" class="row g-2 mt-1">
+        <div class="col-md-3"><select name="statut" class="form-select form-select-sm">
+          {% for k, v in statuts_action.items() %}{% if k != 'validee' or est_resp %}
+          <option value="{{ k }}" {{ 'selected' if a.statut == k }}>{{ v }}</option>{% endif %}{% endfor %}
+        </select></div>
+        <div class="col-md-3"><select name="responsable_id" class="form-select form-select-sm">
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if a.responsable_id == u.id }}>{{ u.nom_complet }}</option>{% endfor %}
+        </select></div>
+        <div class="col-md-4"><input name="preuve" value="{{ a.preuve or '' }}" class="form-control form-control-sm" placeholder="Preuve / résultat"></div>
+        <div class="col-md-2"><button class="btn btn-sm btn-outline-dark w-100">Enregistrer</button></div>
+      </form>
+      {% if est_resp %}
+      <form method="post" action="{{ url_for('nist.supprimer_action', iid=inc.id, aid=a.id) }}" class="mt-1"
+            onsubmit="return confirm('Supprimer cette action ?')">
+        <button class="btn btn-sm btn-link text-danger p-0">Supprimer</button></form>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% else %}<p class="text-muted small mb-0">Aucune action documentée pour cette phase.</p>{% endfor %}
+  </div>
+  {% endfor %}
+
+  {% if not verrou %}
+  <h6>Ajouter une action</h6>
+  <form method="post" action="{{ url_for('nist.ajouter_action', iid=inc.id) }}" class="row g-2">
+    <div class="col-md-3"><select name="phase" class="form-select form-select-sm" required>
+      {% for p in nist %}<option value="{{ p.cle }}" {{ 'selected' if p.etat == 'courante' }}>{{ p.libelle }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-4"><input name="description" class="form-control form-control-sm" placeholder="Action à réaliser (ex. isoler srv-linux-01)" required></div>
+    <div class="col-md-3"><select name="responsable_id" class="form-select form-select-sm">
+      {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if u.id == current_user.id }}>{{ u.nom_complet }}</option>{% endfor %}
+    </select></div>
+    <div class="col-md-2"><button class="btn btn-sm btn-dark w-100">Ajouter</button></div>
+  </form>
+  {% elif inc.statut == 'cloture' %}<p class="text-muted small mb-0">Incident clôturé : dossier en lecture seule.</p>{% endif %}
+</div></section>

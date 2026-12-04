@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite, statut_alerte %}
+{% block title %}Alerte #{{ a.id }} — SOCManager{% endblock %}
+{% block content %}
+<a href="{{ url_for('alertes.liste') }}">&larr; Alertes</a>
+<h3 class="mt-2">Fiche d'analyse — alerte #{{ a.id }} {{ gravite(a.gravite) }} {{ statut_alerte(a.statut) }}</h3>
+<div class="row g-3 mt-1">
+  <div class="col-md-5">
+    <div class="card"><div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-5">Identifiant</dt><dd class="col-7">{{ a.id }}</dd>
+        <dt class="col-5">Date et heure</dt><dd class="col-7">{{ a.horodatage.strftime('%d/%m/%Y %H:%M:%S') }}</dd>
+        <dt class="col-5">Source de détection</dt><dd class="col-7">{{ a.source_detection }}</dd>
+        <dt class="col-5">Règle</dt><dd class="col-7">{{ a.regle_id or '—' }}</dd>
+        <dt class="col-5">Description</dt><dd class="col-7">{{ a.description }}</dd>
+        <dt class="col-5">Adresse IP</dt><dd class="col-7">{{ a.ip_concernee or '—' }}</dd>
+        <dt class="col-5">Utilisateur</dt><dd class="col-7">{{ a.utilisateur_concerne or '—' }}</dd>
+        <dt class="col-5">Machine</dt><dd class="col-7">{{ a.equipement.nom if a.equipement else '—' }}</dd>
+        <dt class="col-5">Incidents liés</dt><dd class="col-7">
+          {% for i in a.incidents %}<a href="{{ url_for('incidents.detail', iid=i.id) }}">#{{ i.id }}</a> {% else %}—{% endfor %}</dd>
+        <dt class="col-5">IOC associés</dt><dd class="col-7">
+          {% for ioc in a.iocs %}<span class="badge text-bg-danger">{{ ioc.valeur }}</span> {% else %}—{% endfor %}</dd>
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-md-7">
+    <div class="card"><div class="card-body">
+      <form method="post" action="{{ url_for('alertes.qualifier', aid=a.id) }}" class="row g-2">
+        <div class="col-md-4"><label class="form-label">Gravité</label><select name="gravite" class="form-select">
+          {% for g in gravites %}<option value="{{ g }}" {{ 'selected' if a.gravite == g }}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label">Statut</label><select name="statut" class="form-select">
+          {% for s in statuts %}<option value="{{ s }}" {{ 'selected' if a.statut == s }}>{{ s|replace('_',' ')|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label">Technique MITRE</label>
+          <input name="technique_mitre" value="{{ a.technique_mitre or '' }}" class="form-control" placeholder="ex. T1110" list="mitre-liste" pattern="[Tt][0-9]{4}(\.[0-9]{3})?" title="Format T1110 ou T1110.001"><datalist id="mitre-liste">{% for t in mitre_techniques() %}<option value="{{ t.id }}">{{ t.nom }} ({{ t.tactique }})</option>{% endfor %}</datalist></div>
+        <div class="col-12"><label class="form-label">Assignée à</label><select name="assignee_id" class="form-select">
+          <option value="">— personne —</option>
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if a.assignee_id == u.id }}>{{ u.nom_complet }} ({{ u.role_libelle }})</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Analyse de l'analyste</label>
+          <textarea name="analyse" rows="4" class="form-control">{{ a.analyse or '' }}</textarea></div>
+        <div class="col-12"><label class="form-label">Décision prise</label>
+          <textarea name="decision" rows="2" class="form-control">{{ a.decision or '' }}</textarea></div>
+        {% if current_user.role != 'admin' %}<div class="col-12"><button class="btn btn-dark">Enregistrer la fiche</button></div>{% endif %}
+      </form>
+    </div></div>
+    {% if current_user.role != 'admin' %}
+    <div class="card mt-3"><div class="card-body">
+      <h6>Escalade vers un incident</h6>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="alerte_ids" value="{{ a.id }}">
+        <div class="col-md-6"><input name="titre" class="form-control" placeholder="Titre du nouvel incident"></div>
+        <div class="col-md-3"><button class="btn btn-danger w-100" formaction="{{ url_for('alertes.creer_incident') }}">Ouvrir un incident</button></div>
+        <div class="col-md-6"><select name="incident_id" class="form-select"><option value="">Incident existant…</option>
+          {% for i in incidents %}<option value="{{ i.id }}">#{{ i.id }} — {{ i.titre[:40] }}</option>{% endfor %}</select></div>
+        <div class="col-md-3"><button class="btn btn-outline-dark w-100" formaction="{{ url_for('alertes.associer') }}">Associer</button></div>
+      </form>
+    </div></div>
+    {% if a.ip_concernee %}
+    <div class="card mt-3"><div class="card-body d-flex justify-content-between align-items-center">
+      <span>Promouvoir <strong>{{ a.ip_concernee }}</strong> en IOC (Threat Intel)</span>
+      <form method="post" action="{{ url_for('alertes.promouvoir_ioc', aid=a.id) }}">
+        <button class="btn btn-sm btn-outline-danger">Ajouter aux IOC</button>
+      </form>
+    </div></div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-md-6"><h5>Événements précédents (même IP)</h5>
+    <table class="table table-sm bg-white"><thead><tr><th>Date</th><th>Type</th><th>Message</th></tr></thead><tbody>
+    {% for e in precedents %}<tr><td>{{ e.horodatage.strftime('%d/%m %H:%M:%S') }}</td><td>{{ e.type_evenement }}</td><td>{{ e.message[:70] }}</td></tr>
+    {% else %}<tr><td colspan="3" class="text-muted">Aucun événement.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="col-md-6"><h5>Autres alertes de la même IP</h5>
+    <table class="table table-sm bg-white"><tbody>
+    {% for o in autres %}<tr><td><a href="{{ url_for('alertes.detail', aid=o.id) }}">#{{ o.id }}</a></td><td>{{ o.description[:60] }}</td><td>{{ gravite(o.gravite) }}</td></tr>
+    {% else %}<tr><td class="text-muted">Aucune.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

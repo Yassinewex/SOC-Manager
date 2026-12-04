@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite, statut_alerte %}
+{% block title %}Alertes — SOCManager{% endblock %}
+{% block content %}
+<h3>Alertes</h3>
+<form class="row g-2 my-3" method="get">
+  <div class="col-md-3"><input name="q" value="{{ f.q }}" class="form-control" placeholder="IP, utilisateur, description"></div>
+  <div class="col-md-2"><input name="date" type="date" value="{{ f.date }}" class="form-control"></div>
+  <div class="col-md-2"><select name="gravite" class="form-select"><option value="">Toutes gravités</option>
+    {% for g in gravites %}<option value="{{ g }}" {{ 'selected' if f.gravite == g }}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><select name="statut" class="form-select"><option value="">Tous statuts</option>
+    {% for s in statuts %}<option value="{{ s }}" {{ 'selected' if f.statut == s }}>{{ s|replace('_',' ')|capitalize }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-dark">Filtrer</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('alertes.liste') }}">Réinitialiser</a></div>
+</form>
+<form method="post">
+<table class="table table-sm table-hover bg-white align-middle">
+  <thead><tr><th></th><th>#</th><th>Date</th><th>Source</th><th>Description</th><th>IP</th><th>Gravité</th><th>Statut</th><th>MITRE</th></tr></thead>
+  <tbody>
+  {% for a in alertes %}
+  <tr><td><input type="checkbox" name="alerte_ids" value="{{ a.id }}"></td>
+    <td><a href="{{ url_for('alertes.detail', aid=a.id) }}">{{ a.id }}</a></td>
+    <td>{{ a.horodatage.strftime('%d/%m %H:%M') }}</td><td>{{ a.source_detection }}</td>
+    <td>{{ a.description[:90] }}</td><td>{{ a.ip_concernee or '' }}</td>
+    <td>{{ gravite(a.gravite) }}</td><td>{{ statut_alerte(a.statut) }}</td><td>{{ a.technique_mitre or '' }}</td></tr>
+  {% else %}<tr><td colspan="9" class="text-center text-muted">Aucune alerte.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if current_user.role != 'admin' %}
+<div class="card"><div class="card-body row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label">Titre du nouvel incident (optionnel)</label>
+    <input name="titre" class="form-control"></div>
+  <div class="col-md-3"><button class="btn btn-danger" formaction="{{ url_for('alertes.creer_incident') }}">Créer un incident avec la sélection</button></div>
+  <div class="col-md-3"><select name="incident_id" class="form-select"><option value="">Incident existant…</option>
+    {% for i in incidents %}<option value="{{ i.id }}">#{{ i.id }} — {{ i.titre[:40] }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><button class="btn btn-outline-dark" formaction="{{ url_for('alertes.associer') }}">Associer</button></div>
+</div></div>
+{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Analyse PCAP & Suricata — SOCManager{% endblock %}
+{% block content %}
+<h3 class="mb-4">Analyse Réseau : PCAP / PCAPNG & Suricata (Module 5)</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <form method="POST" enctype="multipart/form-data" class="p-3 bg-white border rounded shadow-sm h-100">
+      <h6>1. Analyser une capture PCAP / PCAPNG</h6>
+      <div class="d-flex gap-2 mt-2">
+        <input type="file" name="pcap_file" accept=".pcap,.pcapng" class="form-control" required>
+        <button type="submit" class="btn btn-dark text-nowrap">Analyser</button>
+      </div>
+      <div class="small mt-2 text-muted">
+        <label class="me-3"><input type="checkbox" name="tshark" value="1" {{ '' if tshark_ok else 'disabled' }}> Vue TShark {{ '' if tshark_ok else '(non installé)' }}</label>
+        <label><input type="checkbox" name="suricata" value="1" {{ '' if suricata_ok else 'disabled' }}> Rejouer dans Suricata {{ '' if suricata_ok else '(non installé)' }}</label>
+      </div>
+      <div class="small text-muted mt-1">Un fichier déjà analysé n'est pas dupliqué ; son résultat reste consultable.</div>
+    </form>
+  </div>
+  {% if current_user.role != 'admin' %}
+  <div class="col-md-6">
+    <form method="POST" action="{{ url_for('pcap.importer_suricata') }}" enctype="multipart/form-data" class="p-3 bg-white border rounded shadow-sm h-100">
+      <h6>2. Importer des alertes Suricata (<code>eve.json</code>)</h6>
+      <div class="d-flex gap-2 mt-2">
+        <input type="file" name="eve_file" accept=".json,.log" class="form-control" required>
+        <button type="submit" class="btn btn-outline-danger text-nowrap">Importer IDS</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<h5>Captures et imports enregistrés</h5>
+<table class="table table-sm bg-white shadow-sm align-middle">
+  <thead class="table-dark"><tr><th>Fichier</th><th>Type</th><th>Date</th><th>Paquets</th><th>Flux / alertes</th><th>Suspects</th><th></th></tr></thead>
+  <tbody>
+  {% for c in captures %}
+    <tr><td><a href="{{ url_for('pcap.detail_capture', cid=c.id) }}">{{ c.nom }}</a></td>
+      <td><span class="badge text-bg-{{ 'secondary' if c.type == 'pcap' else 'danger' }}">{{ c.type }}</span></td>
+      <td>{{ c.analyse_le.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ c.nb_paquets or '—' }}</td><td>{{ c.nb_flux }}</td>
+      <td class="text-danger fw-bold">{{ c.nb_suspects }}</td>
+      <td>{% if current_user.role != 'admin' %}
+        <form method="post" action="{{ url_for('pcap.supprimer_capture', cid=c.id) }}" onsubmit="return confirm('Supprimer cette capture et ses flux ?')">
+          <button class="btn btn-sm btn-outline-danger">Supprimer</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-center text-muted">Aucune capture analysée.</td></tr>{% endfor %}
+  </tbody>
+</table>
+
+<h5 class="mt-4">Flux suspects récents</h5>
+<table class="table table-sm table-hover bg-white shadow-sm align-middle">
+  <thead class="table-dark">
+    <tr><th>Source</th><th>IP Source</th><th>IP Destination</th><th>Proto / Port</th><th>Paquets</th><th>Diagnostic</th><th>Action SOC</th></tr>
+  </thead>
+  <tbody>
+  {% for f in flux_enregistres %}
+    <tr class="table-danger">
+      <td><small class="text-muted">{{ f.fichier_source }}</small></td>
+      <td class="fw-bold">{{ f.ip_src }}</td><td>{{ f.ip_dst }}</td>
+      <td>{{ f.protocole }} : {{ f.port_dst or '*' }}</td><td>{{ f.nb_paquets }}</td>
+      <td class="text-danger fw-bold">{{ f.motif }}</td>
+      <td>
+        {% if f.incident_id %}
+          <a href="{{ url_for('incidents.detail', iid=f.incident_id) }}" class="btn btn-sm btn-outline-primary">Incident #{{ f.incident_id }}</a>
+        {% elif current_user.role != 'admin' %}
+          <form method="POST" action="{{ url_for('pcap.creer_incident_depuis_flux', fid=f.id) }}">
+            <button class="btn btn-sm btn-danger">Ouvrir incident</button></form>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="text-center text-muted">Aucun flux suspect enregistré.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

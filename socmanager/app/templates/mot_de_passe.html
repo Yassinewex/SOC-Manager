@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mot de passe — SOCManager{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-5"><div class="card shadow-sm"><div class="card-body">
+  <h5>Changer mon mot de passe</h5>
+  <p class="text-muted small">Au moins 10 caractères, avec des lettres et des chiffres.</p>
+  <form method="post">
+    <div class="mb-2"><label class="form-label">Mot de passe actuel</label><input type="password" name="actuel" class="form-control" required></div>
+    <div class="mb-2"><label class="form-label">Nouveau mot de passe</label><input type="password" name="nouveau" class="form-control" required minlength="10"></div>
+    <div class="mb-3"><label class="form-label">Confirmation</label><input type="password" name="confirmation" class="form-control" required></div>
+    <button class="btn btn-dark">Enregistrer</button>
+  </form>
+</div></div></div></div>
+{% endblock %}

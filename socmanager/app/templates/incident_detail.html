@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import gravite, statut_alerte %}
+{% block title %}Incident #{{ inc.id }} — SOCManager{% endblock %}
+{% block content %}
+<a href="{{ url_for('incidents.liste') }}">&larr; Incidents</a>
+<h3 class="mt-2">Incident #{{ inc.id }} — {{ inc.titre }}
+  <span class="badge text-bg-dark">{{ libelles[inc.statut] }}</span> {{ gravite(inc.priorite) }}</h3>
+<p class="text-muted">Créé le {{ inc.cree_le.strftime('%d/%m/%Y %H:%M') }} par {{ inc.createur.nom_complet if inc.createur else '—' }}
+{% if inc.cloture_le %}· clôturé le {{ inc.cloture_le.strftime('%d/%m/%Y %H:%M') }}{% endif %}
+· <a href="{{ url_for('nist.rapport', iid=inc.id) }}">Rapport NIST</a></p>
+<div class="row g-3">
+  <div class="col-md-5">
+    {% if current_user.role != 'admin' %}
+    <div class="card mb-3"><div class="card-body">
+      <h6>Suivi</h6>
+      <form method="post" action="{{ url_for('incidents.mettre_a_jour', iid=inc.id) }}" class="row g-2">
+        <div class="col-6"><label class="form-label">Statut</label><select name="statut" class="form-select">
+          {% for s in statuts %}<option value="{{ s }}" {{ 'selected' if inc.statut == s }}>{{ libelles[s] }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">Priorité</label><select name="priorite" class="form-select">
+          {% for g in gravites %}<option value="{{ g }}" {{ 'selected' if inc.priorite == g }}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">Analyste assigné</label><select name="assignee_id" class="form-select"><option value="">—</option>
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if inc.assignee_id == u.id }}>{{ u.nom_complet }}</option>{% endfor %}</select></div>
+        <div class="col-6"><label class="form-label">Responsable</label><select name="responsable_id" class="form-select"><option value="">—</option>
+          {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if inc.responsable_id == u.id }}>{{ u.nom_complet }}</option>{% endfor %}</select></div>
+        <div class="col-12"><button class="btn btn-dark">Mettre à jour</button>
+          <span class="text-muted small ms-2">La clôture est réservée au Responsable SOC, après le statut « Résolu ».</span></div>
+      </form>
+      <hr>
+      <form method="post" action="{{ url_for('incidents.escalader', iid=inc.id) }}" class="row g-2">
+        <div class="col-8"><select name="assignee_id" class="form-select">
+          {% for u in l2 %}<option value="{{ u.id }}">{{ u.nom_complet }} (L2)</option>{% endfor %}</select></div>
+        <div class="col-4"><button class="btn btn-warning w-100">Escalader</button></div>
+      </form>
+    </div></div>
+    {% endif %}
+    <div class="card mb-3"><div class="card-body">
+      <h6>Threat Intelligence &amp; MITRE ATT&amp;CK</h6>
+      <div class="mb-2">{% for t in techniques %}<span class="badge text-bg-dark" title="{{ mitre.tactique(t) }}">{{ mitre.libelle(t) }}</span> {% else %}<span class="text-muted small">Aucune technique ATT&amp;CK identifiée.</span>{% endfor %}</div>
+      <ul class="mb-2">{% for i in iocs_incident %}<li><code>{{ i.valeur }}</code> <span class="badge text-bg-primary">{{ i.type|upper }}</span>
+        <span class="small text-muted">{{ i.menace or '' }} · {{ i.confiance }}% · {{ i.source }}</span>
+        {% if i in inc.iocs_associes and current_user.role != 'admin' %}
+        <form method="post" class="d-inline" action="{{ url_for('incidents.delier_ioc', iid=inc.id, ioc_id=i.id) }}"><button class="btn btn-link btn-sm text-danger p-0">retirer</button></form>{% endif %}</li>
+        {% else %}<li class="text-muted">Aucun IOC associé.</li>{% endfor %}</ul>
+      {% if current_user.role != 'admin' %}
+      <form method="post" action="{{ url_for('incidents.lier_ioc', iid=inc.id) }}" class="row g-2">
+        <div class="col-12"><select name="ioc_id" class="form-select form-select-sm" required><option value="">Associer un IOC…</option>
+          {% for i in iocs_libres %}<option value="{{ i.id }}">{{ i.valeur }} ({{ i.type }})</option>{% endfor %}</select></div>
+        <div class="col-12"><input name="conclusion" class="form-control form-control-sm" placeholder="Conclusion de l'analyste (enregistrée en commentaire)"></div>
+        <div class="col-12"><button class="btn btn-sm btn-outline-dark">Associer</button>
+          <a class="btn btn-sm btn-link" href="{{ url_for('threat_intel.liste') }}">Rechercher dans MISP</a></div>
+      </form>{% endif %}
+      {% if inc.flux_reseau %}<hr><h6 class="mb-1">Flux réseau liés</h6><ul class="small mb-0">
+        {% for f in inc.flux_reseau %}<li>{{ f.protocole }} {{ f.ip_src }} → {{ f.ip_dst }}:{{ f.port_dst or '*' }} — {{ f.motif or '' }}</li>{% endfor %}</ul>{% endif %}
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h6>Alertes associées ({{ inc.alertes|length }})</h6>
+      <table class="table table-sm mb-0"><tbody>
+      {% for a in inc.alertes %}<tr><td><a href="{{ url_for('alertes.detail', aid=a.id) }}">#{{ a.id }}</a></td>
+        <td>{{ a.description[:50] }}</td><td>{{ gravite(a.gravite) }}</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+  </div>
+  <div class="col-md-7">
+    <div class="card mb-3"><div class="card-body">
+      <h6>Commentaires</h6>
+      {% for c in inc.commentaires|sort(attribute='cree_le') %}
+      <div class="border-start border-3 ps-2 mb-2"><div class="small text-muted">{{ c.auteur.nom_complet }} · {{ c.cree_le.strftime('%d/%m %H:%M') }}</div>{{ c.texte }}</div>
+      {% else %}<p class="text-muted">Aucun commentaire.</p>{% endfor %}
+      {% if current_user.role != 'admin' %}
+      <form method="post" action="{{ url_for('incidents.commenter', iid=inc.id) }}">
+        <textarea name="texte" class="form-control mb-2" rows="2" placeholder="Ajouter un commentaire…" required></textarea>
+        <button class="btn btn-sm btn-dark">Commenter</button></form>
+      {% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h6>Preuves et fichiers</h6>
+      <ul>{% for p in inc.pieces %}<li><a href="{{ url_for('incidents.telecharger_piece', pid=p.id) }}">{{ p.nom_fichier }}</a>
+        <span class="text-muted small">({{ p.ajoute_le.strftime('%d/%m %H:%M') }})</span></li>
+        {% else %}<li class="text-muted">Aucune preuve jointe.</li>{% endfor %}</ul>
+      {% if current_user.role != 'admin' %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('incidents.ajouter_piece', iid=inc.id) }}" class="d-flex gap-2">
+        <input type="file" name="fichier" class="form-control form-control-sm"><button class="btn btn-sm btn-outline-dark">Joindre</button></form>
+      {% endif %}
+    </div></div>
+    <div class="card"><div class="card-body">
+      <h6>Historique des actions</h6>
+      <table class="table table-sm mb-0"><tbody>
+      {% for h in histo %}<tr><td class="text-nowrap">{{ h.horodatage.strftime('%d/%m %H:%M') }}</td>
+        <td>{{ h.utilisateur.username if h.utilisateur else '—' }}</td><td>{{ h.action }}</td><td>{{ h.details or '' }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div></div>
+  </div>
+</div>
+{% include "_nist.html" %}
+{% endblock %}

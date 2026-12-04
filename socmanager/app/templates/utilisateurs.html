@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h3>Gestion des utilisateurs</h3>
+<table class="table table-sm bg-white mt-3">
+  <thead><tr><th>Utilisateur</th><th>Nom</th><th>E-mail</th><th>Rôle</th><th>État</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr><td>{{ u.username }}</td><td>{{ u.nom_complet }}</td><td>{{ u.email }}</td>
+    <td>{{ u.role_libelle }}</td>
+    <td>{% if u.actif %}<span class="badge text-bg-success">Actif</span>{% else %}<span class="badge text-bg-secondary">Désactivé</span>{% endif %}</td>
+    <td><form method="post" action="{{ url_for('main.basculer_utilisateur', uid=u.id) }}">
+      <button class="btn btn-sm btn-outline-dark">{{ 'Désactiver' if u.actif else 'Activer' }}</button></form></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="card"><div class="card-body">
+  <h5>Nouvel utilisateur</h5>
+  <form method="post" action="{{ url_for('main.creer_utilisateur') }}" class="row g-2">
+    <div class="col-md-3"><input name="username" class="form-control" placeholder="Nom d'utilisateur" required></div>
+    <div class="col-md-3"><input name="nom_complet" class="form-control" placeholder="Nom complet" required></div>
+    <div class="col-md-3"><input name="email" type="email" class="form-control" placeholder="E-mail" required></div>
+    <div class="col-md-3"><input name="password" type="password" class="form-control" placeholder="Mot de passe" required></div>
+    <div class="col-md-3"><select name="role" class="form-select">
+      {% for k, v in roles.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><button class="btn btn-dark">Créer</button></div>
+  </form>
+</div></div>
+{% endblock %}

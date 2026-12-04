@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-soc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc_secret_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-socmanager}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-soc} -d ${POSTGRES_DB:-socmanager}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  socmanager:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-socmanager-prod-secret-change-me}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-soc}:${POSTGRES_PASSWORD:-soc_secret_2026}@db:5432/${POSTGRES_DB:-socmanager}
+      WAZUH_API_URL: ${WAZUH_API_URL:-}
+      WAZUH_API_USER: ${WAZUH_API_USER:-wazuh}
+      WAZUH_API_PASSWORD: ${WAZUH_API_PASSWORD:-}
+      WAZUH_INDEXER_URL: ${WAZUH_INDEXER_URL:-}
+      WAZUH_INDEXER_USER: ${WAZUH_INDEXER_USER:-admin}
+      WAZUH_INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-}
+      WAZUH_VERIFY_TLS: ${WAZUH_VERIFY_TLS:-0}
+      WAZUH_ALERT_MIN_LEVEL: ${WAZUH_ALERT_MIN_LEVEL:-3}
+      MISP_URL: ${MISP_URL:-}
+      MISP_KEY: ${MISP_KEY:-}
+      MISP_VERIFY_TLS: ${MISP_VERIFY_TLS:-0}
+    volumes:
+      - uploads_data:/app/instance/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "python seed.py && (python seed_demo.py || true) &&
+             gunicorn --bind 0.0.0.0:5000 --workers 2 --threads 4 run:app"
+
+volumes:
+  pgdata:
+  uploads_data:

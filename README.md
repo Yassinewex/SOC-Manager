@@ -1,4 +1,3 @@
-cat << 'EOF' > README.md
 # 🛡️ SOC Manager — Overview
 
 ## 📌 Overview
@@ -16,6 +15,7 @@ cat << 'EOF' > README.md
 ---
 
 ## 🗂️ Project Structure
+```text
 socmanager/
 ├── run.py                  # Application entry point
 ├── config.py               # Configuration settings
@@ -59,35 +59,50 @@ socmanager/
 ├── docs/                   # Documentation (ARCHITECTURE.md, LABO.md, SCENARIOS.md)
 ├── samples/                # Sample PCAP, logs, JSON datasets & generators
 └── tests/                  # Automated test suite (pytest)
+```
 
 ---
 
 ## 🚀 Installation & Usage
 1. **Clone the repository and enter the project directory:**
-   git clone https://github.com/Yassinewex/SOC-Manager.git
-   cd SOC-Manager
+```bash
+git clone [https://github.com/Yassinewex/SOC-Manager.git](https://github.com/Yassinewex/SOC-Manager.git)
+cd SOC-Manager
+```
 
 2. **Install Python dependencies:**
-   pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
+```
 
 3. **Create your `.env` file from the example template:**
-   cp .env.example .env
-   (Edit `.env` with your local settings and keep real credentials/API keys out of Git.)
+```bash
+cp .env.example .env
+```
+*(Edit `.env` with your local settings and keep real credentials/API keys out of Git.)*
 
 4. **Optional — Seed sample/demo data or sync Wazuh:**
-   python seed.py
-   python seed_demo.py
-   python sync_wazuh.py
+```bash
+python seed.py
+python seed_demo.py
+python sync_wazuh.py
+```
 
 5. **Run the application locally:**
-   python run.py
+```bash
+python run.py
+```
 
 6. **Or run with Docker Compose (requires Docker & Docker Compose installed):**
-   docker compose up --build
+```bash
+docker compose up --build
+```
 
 ---
 
 ## 🧪 Running Tests
+Install test dependencies and run `pytest`:
+```bash
 pip install -r requirements-dev.txt
 pytest
-EOF
+```
